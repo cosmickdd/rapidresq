@@ -52,6 +52,11 @@ htmlcov/
 .env.local
 .env.*.local
 
+# Firebase & Credentials
+*firebase*.json
+config/*adminsdk*.json
+config/rapidresq-*.json
+
 # Credentials and secrets
 config/*-firebase-adminsdk-*.json
 config/firebase-key.json
