@@ -52,6 +52,14 @@ htmlcov/
 .env.local
 .env.*.local
 
+# Credentials and secrets
+config/*-firebase-adminsdk-*.json
+config/firebase-key.json
+config/service-account.json
+*.pem
+*.key
+*.crt
+
 # Database
 db.sqlite3
 *.sqlite3
@@ -84,6 +92,17 @@ out/
 # Celery
 celerybeat-schedule
 dump.rdb
+
+# Firebase / Secrets
+*firebase*.json
+serviceAccountKey.json
+*.key.json
+config/*credentials*.json
+
+# Firebase credentials (NEVER commit service account keys)
+*firebase*.json
+*serviceAccountKey*.json
+config/rapidresq-*.json
 
 # misc
 *.pid
