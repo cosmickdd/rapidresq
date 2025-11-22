@@ -1,0 +1,12 @@
+# Render manifest (service definitions) - example
+services:
+  - type: web
+    name: rapidresq-web
+    env: docker
+    plan: free
+    dockerfilePath: Dockerfile
+  - type: worker
+    name: rapidresq-worker
+    env: docker
+    plan: free
+    dockerfilePath: Dockerfile

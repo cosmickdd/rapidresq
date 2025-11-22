@@ -1,0 +1,52 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>RapidResQ Visualizer</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>body{margin:0} #map{height:90vh}</style>
+</head>
+<body>
+  <div id="map"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const map = L.map('map').setView([51.5, -0.1], 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map);
+    const ambulances = {};
+    const jobs = {};
+
+    async function fetchAmbs(){
+      const r = await fetch('/api/ambulances/');
+      const data = await r.json();
+      data.forEach(a=>{
+        if(a.location && a.location.lat){
+          const lat=a.location.lat, lng=a.location.lng
+          if(!ambulances[a.id]) ambulances[a.id]=L.marker([lat,lng],{icon:L.icon({iconUrl:'https://maps.gstatic.com/mapfiles/ms2/micons/ambulance.png',iconSize:[32,32]})}).addTo(map).bindPopup(a.identifier)
+          else ambulances[a.id].setLatLng([lat,lng])
+        }
+      })
+    }
+
+    async function fetchJobs(){
+      const r = await fetch('/api/jobs/');
+      const data = await r.json();
+      data.forEach(j=>{
+        if(j.pickup && j.pickup.lat){
+          const lat=j.pickup.lat, lng=j.pickup.lng
+          if(!jobs[j.id]) jobs[j.id]=L.circle([lat,lng],{radius:50,color:'red'}).addTo(map).bindPopup('Job '+j.id+' '+j.status)
+          else jobs[j.id].bindPopup('Job '+j.id+' '+j.status)
+        }
+      })
+    }
+
+    const jobsSocket = new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host + '/ws/jobs/')
+    const teleSocket = new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host + '/ws/telemetry/')
+    jobsSocket.onmessage = (e)=>{ try{ const msg=JSON.parse(e.data); const d=msg.data||msg.message||msg; if(d.id && d.pickup){ if(!jobs[d.id]){ jobs[d.id]=L.circle([d.pickup.lat,d.pickup.lng],{radius:50,color:'red'}).addTo(map) } jobs[d.id].bindPopup('Job '+d.id+' '+d.status)} }catch(err){} }
+    teleSocket.onmessage = (e)=>{ try{ const msg=JSON.parse(e.data); const d=msg.data||msg.message||msg; if(d.ambulance){ const amb=d.ambulance; const loc=d.location; if(!ambulances[amb]) ambulances[amb]=L.marker([loc.lat,loc.lng]).addTo(map); else ambulances[amb].setLatLng([loc.lat,loc.lng]); } }catch(err){} }
+
+    setInterval(fetchAmbs,5000);
+    setInterval(fetchJobs,5000);
+    fetchAmbs(); fetchJobs();
+  </script>
+</body>
+</html>

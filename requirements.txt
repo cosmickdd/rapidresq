@@ -1,0 +1,20 @@
+Django>=4.2
+djangorestframework
+drf-spectacular
+psycopg2-binary
+gunicorn
+celery[redis]
+redis
+django-cors-headers
+# Use the official channels package and pin a compatible version
+channels==3.0.5
+# Pin a compatible channels_redis backend
+channels-redis==3.4.0
+firebase-admin
+pytest
+pytest-django
+httpx
+geographiclib
+django-environ
+websockets
+daphne

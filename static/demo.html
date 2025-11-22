@@ -1,0 +1,55 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>RapidResQ Demo</title>
+  <style>body{font-family:Arial} #log{height:300px;overflow:auto;background:#f7f7f7;padding:8px;border:1px solid #ddd}</style>
+</head>
+<body>
+  <h2>RapidResQ Realtime Demo</h2>
+  <div>
+    <button id="connect">Connect WebSockets</button>
+    <button id="create-job">Create Job</button>
+    <button id="send-ping">Send Telemetry Ping</button>
+  </div>
+  <h3>Messages</h3>
+  <div id="log"></div>
+
+  <script>
+    const log = (m)=>{ const d=document.getElementById('log'); d.innerHTML += '<div>'+m+'</div>'; d.scrollTop=d.scrollHeight }
+    let jobsSocket, telemetrySocket
+    document.getElementById('connect').onclick = ()=>{
+      jobsSocket = new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host + '/ws/jobs/')
+      telemetrySocket = new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host + '/ws/telemetry/')
+      jobsSocket.onopen = ()=>log('jobs socket open')
+      telemetrySocket.onopen = ()=>log('telemetry socket open')
+      jobsSocket.onmessage = (e)=> log('jobs: '+e.data)
+      telemetrySocket.onmessage = (e)=> log('telemetry: '+e.data)
+      jobsSocket.onclose = ()=>log('jobs socket closed')
+      telemetrySocket.onclose = ()=>log('telemetry socket closed')
+    }
+
+    document.getElementById('create-job').onclick = async ()=>{
+      const payload = {caller_name: 'DemoCaller', caller_fcm_token: null, pickup:{lng:-0.1,lat:51.5}, dropoff:{lng:-0.12,lat:51.52}}
+      const res = await fetch('/api/jobs/', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)})
+      const data = await res.json()
+      log('Created job: '+ JSON.stringify(data))
+    }
+
+    document.getElementById('send-ping').onclick = async ()=>{
+      // NOTE: update ambulance identifier in the UI or code as needed
+      const ambId = prompt('Ambulance identifier (e.g. amb1)','amb1')
+      if(!ambId) return
+      // find ambulance by identifier to get id
+      const r = await fetch('/api/ambulances/')
+      const list = await r.json()
+      const amb = list.find(a=>a.identifier===ambId)
+      if(!amb){ alert('ambulance not found'); return }
+      const payload = {ambulance: amb.id, ts: new Date().toISOString(), location:{lng:-0.1, lat:51.5}, speed:10}
+      const res2 = await fetch('/api/telemetry/ping/', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)})
+      const dd = await res2.json()
+      log('Sent ping: '+ JSON.stringify(dd))
+    }
+  </script>
+</body>
+</html>
